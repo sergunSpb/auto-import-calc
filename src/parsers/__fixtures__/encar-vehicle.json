@@ -1,0 +1,52 @@
+{
+ "category": {
+  "type": "CAR",
+  "manufacturerCd": "007",
+  "manufacturerName": "제네시스",
+  "modelCd": "002",
+  "modelName": "G80",
+  "gradeCd": "002",
+  "gradeName": "3.3 GDI AWD",
+  "gradeEnglishName": "3.3 GDI AWD",
+  "yearMonth": "201701",
+  "formYear": "2017",
+  "domestic": true,
+  "importType": "NONE_IMPORT_TYPE",
+  "originPrice": 5760,
+  "manufacturerEnglishName": "Genesis",
+  "modelGroupCd": "002",
+  "modelGroupName": "G80",
+  "modelGroupEnglishName": "G80",
+  "gradeDetailCd": "002",
+  "gradeDetailName": "프리미엄 럭셔리",
+  "gradeDetailEnglishName": "Premium Luxury",
+  "jatoVehicleId": 7504851201607071142,
+  "warranty": {
+   "userDefined": false,
+   "companyName": null,
+   "bodyMonth": 60,
+   "bodyMileage": 100000,
+   "transmissionMonth": 60,
+   "transmissionMileage": 100000
+  }
+ },
+ "advertisement": {
+  "price": 1970,
+  "status": "ADVERTISE"
+ },
+ "spec": {
+  "type": "CAR",
+  "mileage": 54889,
+  "displacement": 3342,
+  "transmissionName": "오토",
+  "fuelCd": "001",
+  "fuelName": "가솔린",
+  "colorName": "흰색",
+  "customColor": null,
+  "seatCount": 5,
+  "tradeType": "D",
+  "tradeOwnerType": null,
+  "tradeCompanyName": null,
+  "bodyName": "대형차"
+ }
+}

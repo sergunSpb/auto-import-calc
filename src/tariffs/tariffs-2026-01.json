@@ -1,0 +1,112 @@
+{
+  "version": "2026-01",
+  "effectiveFrom": "2026-01-01",
+  "comment": "Ставки на 01.01.2026. Строки с verified:false требуют сверки с брокером/НПА перед релизом.",
+  "sources": [
+    "https://content.renins.ru/biznes/utilizatsionnyy-sbor-na-avtomobili-v-2026-godu/",
+    "https://ucsol.ru/rastamozhka/avto"
+  ],
+  "ets": {
+    "under3": [
+      { "maxPriceEur": 8500, "pct": 0.54, "minPerCc": 2.5 },
+      { "maxPriceEur": 16700, "pct": 0.48, "minPerCc": 3.5 },
+      { "maxPriceEur": 42300, "pct": 0.48, "minPerCc": 5.5 },
+      { "maxPriceEur": 84500, "pct": 0.48, "minPerCc": 7.5 },
+      { "maxPriceEur": 169000, "pct": 0.48, "minPerCc": 15 },
+      { "maxPriceEur": null, "pct": 0.48, "minPerCc": 20 }
+    ],
+    "age3to5": [
+      { "maxCc": 1000, "perCc": 1.5 },
+      { "maxCc": 1500, "perCc": 1.7 },
+      { "maxCc": 1800, "perCc": 2.5 },
+      { "maxCc": 2300, "perCc": 2.7 },
+      { "maxCc": 3000, "perCc": 3.0 },
+      { "maxCc": null, "perCc": 3.6 }
+    ],
+    "over5": [
+      { "maxCc": 1000, "perCc": 3.0 },
+      { "maxCc": 1500, "perCc": 3.2 },
+      { "maxCc": 1800, "perCc": 3.5 },
+      { "maxCc": 2300, "perCc": 4.8 },
+      { "maxCc": 3000, "perCc": 5.0 },
+      { "maxCc": null, "perCc": 5.7 }
+    ]
+  },
+  "util": {
+    "privileged": {
+      "maxPowerHpIce": 160,
+      "maxPowerHpEv": 80,
+      "under3": 3400,
+      "over3": 5200
+    },
+    "commercialIce": [
+      { "maxCc": 1000, "rows": null },
+      {
+        "maxCc": 2000,
+        "rows": [
+          { "maxHp": 160, "under3": 800800, "over3": 1408800 },
+          { "maxHp": 190, "under3": 900000, "over3": 1492000 },
+          { "maxHp": 220, "under3": 952800, "over3": 1584000 },
+          { "maxHp": 250, "under3": 1010400, "over3": 1677600 },
+          { "maxHp": 280, "under3": 1142000, "over3": 1828000 },
+          { "maxHp": 310, "under3": 1291200, "over3": 2011200 },
+          { "maxHp": 340, "under3": 1459200, "over3": 2203200 },
+          { "maxHp": null, "under3": null, "over3": null }
+        ]
+      },
+      {
+        "maxCc": 3000,
+        "rows": [
+          { "maxHp": 160, "under3": 2250400, "over3": 3407200 },
+          { "maxHp": 190, "under3": 2306800, "over3": 3456000 },
+          { "maxHp": 220, "under3": 2364000, "over3": 3501600 },
+          { "maxHp": 250, "under3": 2402400, "over3": 3552000 },
+          { "maxHp": 280, "under3": 2520000, "over3": 3660000 },
+          { "maxHp": 310, "under3": 2620800, "over3": 3744000 },
+          { "maxHp": 340, "under3": 2726400, "over3": 3873200 },
+          { "maxHp": 370, "under3": 2834400, "over3": 3981600 },
+          { "maxHp": 400, "under3": 2945600, "over3": 4094000 },
+          { "maxHp": 500, "under3": null, "over3": null },
+          { "maxHp": null, "under3": 3448800, "over3": 4572000 }
+        ]
+      },
+      { "maxCc": 3500, "rows": null },
+      { "maxCc": null, "rows": null }
+    ],
+    "commercialEv": [
+      { "maxHp": 80, "under3": 800800, "over3": 1408800 },
+      { "maxHp": 100, "under3": 991200, "over3": 1641600 },
+      { "maxHp": 130, "under3": 1317600, "over3": 1912800 },
+      { "maxHp": 160, "under3": 1560000, "over3": 2227200 },
+      { "maxHp": 190, "under3": 1848000, "over3": 2594400 },
+      { "maxHp": 220, "under3": 2193600, "over3": 3024000 },
+      { "maxHp": 250, "under3": 2599200, "over3": 3523200 },
+      { "maxHp": 280, "under3": 3079200, "over3": 4104000 },
+      { "maxHp": null, "under3": null, "over3": null }
+    ]
+  },
+  "customsFee": [
+    { "maxValueRub": 200000, "fee": 1231, "verified": true },
+    { "maxValueRub": 450000, "fee": 2462, "verified": true },
+    { "maxValueRub": 1200000, "fee": 4924, "verified": true },
+    { "maxValueRub": 2700000, "fee": 13541, "verified": true },
+    { "maxValueRub": 4200000, "fee": 19061, "verified": false },
+    { "maxValueRub": 5500000, "fee": 24620, "verified": false },
+    { "maxValueRub": 7000000, "fee": 31768, "verified": false },
+    { "maxValueRub": 10000000, "fee": 42887, "verified": false },
+    { "maxValueRub": null, "fee": 73860, "verified": false }
+  ],
+  "ev": {
+    "dutyPct": 0.15,
+    "excisePerHp": [
+      { "maxHp": 90, "rate": 0, "verified": true },
+      { "maxHp": 150, "rate": 63, "verified": false },
+      { "maxHp": 200, "rate": 606, "verified": false },
+      { "maxHp": 300, "rate": 993, "verified": false },
+      { "maxHp": 400, "rate": 1693, "verified": false },
+      { "maxHp": 500, "rate": 1752, "verified": false },
+      { "maxHp": null, "rate": 1810, "verified": false }
+    ]
+  },
+  "vatPct": 0.2
+}

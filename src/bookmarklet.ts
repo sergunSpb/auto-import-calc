@@ -1,0 +1,45 @@
+// Букмарклет: выполняется на открытой странице объявления (Copart/IAAI/che168),
+// вычитывает данные из DOM/внутреннего API площадки и открывает калькулятор
+// с заполненными query-параметрами (см. importParams.ts). Работает в браузере
+// пользователя, поэтому CORS и антибот площадок не мешают.
+//
+// Извлечение — best-effort: вёрстка площадок меняется, поэтому всё, что не
+// удалось достать, пользователь заполняет руками.
+const SRC = `(async()=>{
+const A='__APP__';
+const h=location.hostname;
+const q={url:location.href};
+const num=s=>{const m=String(s??'').replace(/[\\s,]/g,'').match(/\\d+(\\.\\d+)?/);return m?+m[0]:''};
+const ccL=s=>{const m=String(s??'').match(/(\\d+(?:\\.\\d+)?)\\s*[TL]/i);return m?Math.round(+m[1]*1000):''};
+const year=s=>{const m=String(s??'').match(/(19|20)\\d{2}/);return m?m[0]+'-06':''};
+try{
+if(h.endsWith('copart.com')){
+  const id=(location.pathname.match(/\\/lot\\/(\\d+)/)||[])[1];
+  if(id){
+    const r=await fetch('/public/data/lotdetails/solr/'+id,{headers:{accept:'application/json'}});
+    const d=((await r.json()).data||{}).lotDetails||{};
+    q.name=d.ld||'';q.price=d.bnp||d.la||'';q.cur=d.cuc||'USD';
+    q.ym=year(d.ld)||year(d.lcy);q.cc=ccL(d.egn);
+    q.fuel=/ELECTRIC/i.test(d.ft||'')?'ev':'ice';
+  }
+}else if(h.endsWith('iaai.com')){
+  const t=(document.querySelector('h1')||{}).textContent||document.title;
+  q.name=t.replace(/\\s+/g,' ').trim().slice(0,80);q.ym=year(t);q.cur='USD';
+  const eng=[...document.querySelectorAll('li,dd,span')].map(e=>e.textContent||'').find(s=>/engine/i.test(s)&&/\\dL/i.test(s));
+  q.cc=ccL(eng||t);
+}else if(h.endsWith('che168.com')){
+  const t=(document.querySelector('h3.car-brand-name,h1')||{}).textContent||document.title;
+  q.name=t.replace(/\\s+/g,' ').trim().slice(0,80);q.ym=year(t);q.cur='CNY';
+  const p=num((document.querySelector('#overlayPrice,.brand-price-item,.price')||{}).textContent);
+  if(p)q.price=Math.round(p*10000);
+  q.cc=ccL(t);
+  if(/纯电|新能源/.test((document.body.textContent||'').slice(0,5000)))q.fuel='ev';
+}
+}catch(e){}
+Object.keys(q).forEach(k=>{if(q[k]===''||q[k]==null)delete q[k]});
+open(A+'?'+new URLSearchParams(q));
+})()`
+
+export function bookmarkletHref(appUrl: string): string {
+  return `javascript:${encodeURIComponent(SRC.replace('__APP__', appUrl))}`
+}
