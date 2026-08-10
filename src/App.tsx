@@ -3,6 +3,7 @@ import { bookmarkletHref } from './bookmarklet'
 import { ageCategory, calcCustoms, tariffs, type Fuel } from './calc/customs'
 import { parseImportParams } from './importParams'
 import { extractEncarId, fetchEncarListing } from './parsers/encar'
+import { DELIVERY_PRESETS, SOURCE_LABELS, sourceFromUrl, type Source } from './presets'
 import { FALLBACK_RATES, fetchCbrRates, toRub, type Currency, type Rates } from './rates'
 import './App.css'
 
@@ -40,12 +41,18 @@ const DEFAULT_FORM: Form = {
   powerHp: 150,
   fuel: 'ice',
   personalUse: true,
-  deliveryToBorder: 2500,
-  deliveryToBorderCurrency: 'USD',
-  deliveryRf: 80000,
+  deliveryToBorder: DELIVERY_PRESETS.usa.toBorder,
+  deliveryToBorderCurrency: DELIVERY_PRESETS.usa.currency,
+  deliveryRf: DELIVERY_PRESETS.usa.rf,
   sbkts: 45000,
   brokerSvh: 30000,
   other: 0,
+}
+
+function withDeliveryPreset(f: Form, source: Source | null): Form {
+  if (!source) return f
+  const p = DELIVERY_PRESETS[source]
+  return { ...f, deliveryToBorder: p.toBorder, deliveryToBorderCurrency: p.currency, deliveryRf: p.rf }
 }
 
 const OFFERS_KEY = 'offers'
@@ -107,7 +114,7 @@ export default function App() {
   useEffect(() => {
     const imported = parseImportParams(window.location.search)
     if (imported) {
-      setForm((f) => ({ ...f, ...imported }))
+      setForm((f) => withDeliveryPreset({ ...f, ...imported }, sourceFromUrl(imported.url ?? '')))
       setUrlStatus({
         kind: 'ok',
         text: 'Данные загружены из букмарклета — проверьте поля, особенно мощность и цену.',
@@ -143,15 +150,20 @@ export default function App() {
     setUrlStatus({ kind: 'loading' })
     try {
       const l = await fetchEncarListing(form.url)
-      setForm((f) => ({
-        ...f,
-        name: l.name,
-        price: l.priceKrw,
-        currency: 'KRW',
-        manufactured: l.manufactured,
-        engineCc: l.engineCc,
-        fuel: l.fuel,
-      }))
+      setForm((f) =>
+        withDeliveryPreset(
+          {
+            ...f,
+            name: l.name,
+            price: l.priceKrw,
+            currency: 'KRW',
+            manufactured: l.manufactured,
+            engineCc: l.engineCc,
+            fuel: l.fuel,
+          },
+          'korea',
+        ),
+      )
       setUrlStatus({
         kind: 'ok',
         text: `Загружено: ${l.name}, пробег ${fmt.format(l.mileageKm)} км. Мощность (л.с.) Encar не отдаёт — проверьте вручную.`,
@@ -245,6 +257,14 @@ export default function App() {
           </label>
 
           <h2>Доставка и оформление</h2>
+          <p className="presets">
+            <span className="muted small">Пресеты доставки:</span>
+            {(Object.keys(DELIVERY_PRESETS) as Source[]).map((s) => (
+              <button key={s} type="button" className="link" onClick={() => setForm((f) => withDeliveryPreset(f, s))}>
+                {SOURCE_LABELS[s]}
+              </button>
+            ))}
+          </p>
           <div className="row">
             <label>
               До границы РФ

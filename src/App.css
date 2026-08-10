@@ -143,6 +143,13 @@ tr.best td {
   background: #f0fdf4;
 }
 
+.presets {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0 0 8px;
+}
+
 .bookmarklet {
   display: inline-block;
   padding: 8px 14px;

@@ -36,5 +36,6 @@ describe('bookmarkletHref', () => {
     expect(href.startsWith('javascript:')).toBe(true)
     expect(decodeURIComponent(href)).toContain("'https://example.com/calc/'")
     expect(decodeURIComponent(href)).toContain('copart.com')
+    expect(decodeURIComponent(href)).toContain('bid.cars')
   })
 })

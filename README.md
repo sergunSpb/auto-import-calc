@@ -36,7 +36,7 @@ npm run build
 Браузер не может ходить на `api.encar.com` напрямую (CORS), поэтому:
 
 - **dev** — прокси Vite (`/api/encar`, см. [vite.config.ts](vite.config.ts)), работает из коробки;
-- **prod** — serverless-функция [functions/encar-proxy/index.mjs](functions/encar-proxy/index.mjs)
+- **prod** — serverless-функция [functions/encar-proxy/index.js](functions/encar-proxy/index.js)
   (Yandex Cloud Functions, free-tier 1 млн вызовов/мес; подходит и Cloudflare Worker).
   Адрес функции задаётся при сборке: `VITE_ENCAR_PROXY=https://<functions-url> npm run build`.
 

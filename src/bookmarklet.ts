@@ -27,6 +27,15 @@ if(h.endsWith('copart.com')){
   q.name=t.replace(/\\s+/g,' ').trim().slice(0,80);q.ym=year(t);q.cur='USD';
   const eng=[...document.querySelectorAll('li,dd,span')].map(e=>e.textContent||'').find(s=>/engine/i.test(s)&&/\\dL/i.test(s));
   q.cc=ccL(eng||t);
+}else if(h.endsWith('bid.cars')){
+  const t=(document.querySelector('h1')||{}).textContent||document.title;
+  q.name=t.replace(/\\s+/g,' ').trim().slice(0,80);q.ym=year(t);q.cur='USD';
+  const b=document.body.innerText;
+  const p=(b.match(/(?:Buy now|Final bid|Current bid)[^$]{0,40}\\$\\s?([\\d,]+)/i)||[])[1];
+  if(p)q.price=num(p);
+  const e=(b.match(/Engine[^\\n]{0,30}?(\\d(?:\\.\\d)?)\\s*L/i)||[])[1];
+  q.cc=e?Math.round(+e*1000):ccL(t);
+  if(/Fuel[^\\n]{0,20}Electric/i.test(b))q.fuel='ev';
 }else if(h.endsWith('che168.com')){
   const t=(document.querySelector('h3.car-brand-name,h1')||{}).textContent||document.title;
   q.name=t.replace(/\\s+/g,' ').trim().slice(0,80);q.ym=year(t);q.cur='CNY';

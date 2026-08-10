@@ -44,13 +44,17 @@ export function mapEncarVehicle(v: EncarVehicle): EncarListing {
   }
 }
 
-// Dev: vite-прокси /api/encar -> api.encar.com; prod: адрес serverless-функции из VITE_ENCAR_PROXY.
-const PROXY_BASE = import.meta.env.VITE_ENCAR_PROXY ?? '/api/encar'
+// Dev: vite-прокси /api/encar -> api.encar.com (путь как есть).
+// Prod: функция Yandex Cloud из VITE_ENCAR_PROXY — прямой вызов не принимает
+// путь после id функции, поэтому путь передаётся query-параметром ?path=.
+const PROXY_BASE: string | undefined = import.meta.env.VITE_ENCAR_PROXY
 
 export async function fetchEncarListing(url: string): Promise<EncarListing> {
   const id = extractEncarId(url)
   if (!id) throw new Error('Не удалось извлечь id объявления из ссылки Encar')
-  const resp = await fetch(`${PROXY_BASE}/v1/readside/vehicle/${id}`)
+  const path = `/v1/readside/vehicle/${id}`
+  const target = PROXY_BASE ? `${PROXY_BASE}?path=${encodeURIComponent(path)}` : `/api/encar${path}`
+  const resp = await fetch(target)
   if (!resp.ok) throw new Error(`Encar: HTTP ${resp.status}`)
   return mapEncarVehicle((await resp.json()) as EncarVehicle)
 }

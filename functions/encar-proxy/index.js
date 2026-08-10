@@ -1,8 +1,9 @@
 // Yandex Cloud Function: прокси к api.encar.com c CORS для SPA.
 // Деплой: см. README, раздел «Прокси Encar».
-// Вход: HTTP-триггер с path вида /v1/readside/vehicle/{id} (?path=... для интеграции без API Gateway).
+// Путь /v1/readside/vehicle/{id} может приехать в event.path, event.url или ?path= —
+// зависит от способа вызова (прямой HTTP, API Gateway), поэтому ищем его по шаблону.
 
-const ALLOWED = /^\/v1\/readside\/vehicle\/\d+$/
+const VEHICLE_PATH = /\/v1\/readside\/vehicle\/\d+/
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -14,8 +15,9 @@ export async function handler(event) {
     return { statusCode: 204, headers: CORS }
   }
 
-  const path = event.queryStringParameters?.path ?? event.path ?? ''
-  if (!ALLOWED.test(path)) {
+  const candidates = [event.queryStringParameters?.path, event.path, event.url]
+  const path = candidates.map((c) => String(c ?? '').match(VEHICLE_PATH)?.[0]).find(Boolean)
+  if (!path) {
     return { statusCode: 400, headers: CORS, body: JSON.stringify({ error: 'bad path' }) }
   }
 
