@@ -5,8 +5,11 @@
 //
 // Извлечение — best-effort: вёрстка площадок меняется, поэтому всё, что не
 // удалось достать, пользователь заполняет руками.
+// Окно открывается синхронно в момент клика (пока жив user gesture), иначе
+// после await fetch браузер заблокирует open() как попап.
 const SRC = `(async()=>{
 const A='__APP__';
+const w=open('about:blank');
 const h=location.hostname;
 const q={url:location.href};
 const num=s=>{const m=String(s??'').replace(/[\\s,]/g,'').match(/\\d+(\\.\\d+)?/);return m?+m[0]:''};
@@ -46,7 +49,8 @@ if(h.endsWith('copart.com')){
 }
 }catch(e){}
 Object.keys(q).forEach(k=>{if(q[k]===''||q[k]==null)delete q[k]});
-open(A+'?'+new URLSearchParams(q));
+const d=A+'?'+new URLSearchParams(q);
+if(w)w.location=d;else location.href=d;
 })()`
 
 export function bookmarkletHref(appUrl: string): string {

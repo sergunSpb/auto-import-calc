@@ -38,4 +38,9 @@ describe('bookmarkletHref', () => {
     expect(decodeURIComponent(href)).toContain('copart.com')
     expect(decodeURIComponent(href)).toContain('bid.cars')
   })
+
+  it('код букмарклета синтаксически валиден', () => {
+    const js = decodeURIComponent(bookmarkletHref('https://x.test/').slice('javascript:'.length))
+    expect(() => new Function(js)).not.toThrow()
+  })
 })
