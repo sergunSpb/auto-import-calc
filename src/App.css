@@ -93,6 +93,20 @@ select {
 .result dd {
   margin: 0;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.note {
+  display: block;
+  font-size: 11px;
+  color: #9a94a3;
+}
+
+.bookmarklet-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 8px 0;
 }
 
 .total {

@@ -110,6 +110,7 @@ export default function App() {
   const [urlStatus, setUrlStatus] = useState<{ kind: 'idle' | 'loading' | 'ok' | 'error'; text?: string }>({
     kind: 'idle',
   })
+  const [copied, setCopied] = useState(false)
 
   useEffect(() => {
     const imported = parseImportParams(window.location.search)
@@ -307,13 +308,48 @@ export default function App() {
         <section className="card result">
           <h2>Расчёт · {AGE_LABELS[b.age]}</h2>
           <dl>
-            <div><dt>Автомобиль</dt><dd>{rub(b.priceRub)}</dd></div>
-            <div><dt>Пошлина</dt><dd>{rub(b.dutyRub)}</dd></div>
-            {b.exciseRub > 0 && <div><dt>Акциз</dt><dd>{rub(b.exciseRub)}</dd></div>}
-            {b.vatRub > 0 && <div><dt>НДС 20%</dt><dd>{rub(b.vatRub)}</dd></div>}
-            <div><dt>Утильсбор</dt><dd>{rub(b.utilRub)}</dd></div>
-            <div><dt>Таможенный сбор</dt><dd>{rub(b.customsFeeRub)}</dd></div>
-            <div><dt>Доставка до границы</dt><dd>{rub(b.deliveryToBorderRub)}</dd></div>
+            <div>
+              <dt>
+                Автомобиль
+                {form.currency !== 'RUB' && (
+                  <span className="note">{`${fmt.format(form.price)} ${form.currency} по курсу ЦБ`}</span>
+                )}
+              </dt>
+              <dd>{rub(b.priceRub)}</dd>
+            </div>
+            <div>
+              <dt>Пошлина<span className="note">{b.notes.duty}</span></dt>
+              <dd>{rub(b.dutyRub)}</dd>
+            </div>
+            {b.exciseRub > 0 && (
+              <div>
+                <dt>Акциз<span className="note">{b.notes.excise}</span></dt>
+                <dd>{rub(b.exciseRub)}</dd>
+              </div>
+            )}
+            {b.vatRub > 0 && (
+              <div>
+                <dt>НДС<span className="note">{b.notes.vat}</span></dt>
+                <dd>{rub(b.vatRub)}</dd>
+              </div>
+            )}
+            <div>
+              <dt>Утильсбор<span className="note">{b.notes.util}</span></dt>
+              <dd>{rub(b.utilRub)}</dd>
+            </div>
+            <div>
+              <dt>Таможенный сбор<span className="note">{b.notes.customsFee}</span></dt>
+              <dd>{rub(b.customsFeeRub)}</dd>
+            </div>
+            <div>
+              <dt>
+                Доставка до границы
+                {form.deliveryToBorderCurrency !== 'RUB' && (
+                  <span className="note">{`${fmt.format(form.deliveryToBorder)} ${form.deliveryToBorderCurrency} по курсу ЦБ`}</span>
+                )}
+              </dt>
+              <dd>{rub(b.deliveryToBorderRub)}</dd>
+            </div>
             <div><dt>Доставка по РФ</dt><dd>{rub(form.deliveryRf)}</dd></div>
             <div><dt>СБКТС + лаборатория</dt><dd>{rub(form.sbkts)}</dd></div>
             <div><dt>Брокер + СВХ</dt><dd>{rub(form.brokerSvh)}</dd></div>
@@ -331,19 +367,35 @@ export default function App() {
       </div>
 
       <section className="card">
-        <h2>Букмарклет: Copart · IAAI · che168</h2>
+        <h2>Букмарклет: Copart · IAAI · bid.cars · che168</h2>
         <p className="muted small">
-          Перетащите кнопку в панель закладок. На странице объявления нажмите её — данные подставятся в калькулятор.
-          Encar загружается по ссылке, букмарклет для него не нужен.
+          Способ 1: перетащите кнопку в панель закладок (в Chrome панель включается Cmd+Shift+B / Ctrl+Shift+B).
         </p>
-        <a
-          className="bookmarklet"
-          // React блокирует javascript:-ссылки в href, поэтому атрибут ставится через ref
-          ref={(el) => el?.setAttribute('href', bookmarkletHref(window.location.origin + window.location.pathname))}
-          onClick={(e) => e.preventDefault()}
-        >
-          → В калькулятор
-        </a>
+        <p className="bookmarklet-row">
+          <a
+            className="bookmarklet"
+            // React блокирует javascript:-ссылки в href, поэтому атрибут ставится через ref
+            ref={(el) => el?.setAttribute('href', bookmarkletHref(window.location.origin + window.location.pathname))}
+            onClick={(e) => e.preventDefault()}
+          >
+            → В калькулятор
+          </a>
+          <button
+            type="button"
+            onClick={() => {
+              navigator.clipboard.writeText(bookmarkletHref(window.location.origin + window.location.pathname))
+              setCopied(true)
+            }}
+          >
+            {copied ? 'Скопировано ✓' : 'Скопировать код'}
+          </button>
+        </p>
+        <p className="muted small">
+          Способ 2: нажмите «Скопировать код», затем в браузере создайте закладку вручную (Закладки → Менеджер
+          закладок → Добавить закладку): имя любое, в поле «URL» вставьте скопированное. Если после вставки в начале
+          пропало «javascript:» — допишите его руками. На странице объявления нажмите закладку — данные подставятся
+          в калькулятор. Encar загружается по ссылке, букмарклет для него не нужен.
+        </p>
       </section>
 
       {offers.length > 0 && (

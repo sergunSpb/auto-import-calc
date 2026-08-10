@@ -13,12 +13,22 @@ export interface CalcInput {
   personalUse: boolean
 }
 
+// Человекочитаемые пояснения, как получилась каждая сумма.
+export interface CalcNotes {
+  duty: string
+  excise?: string
+  vat?: string
+  util: string
+  customsFee: string
+}
+
 export interface CalcResult {
   dutyRub: number
   exciseRub: number
   vatRub: number
   utilRub: number
   customsFeeRub: number
+  notes: CalcNotes
   warnings: string[]
 }
 
@@ -88,72 +98,107 @@ function bracket<T, K extends keyof T>(list: T[], key: K, value: number): T {
   return hit ?? list[list.length - 1]
 }
 
+const nf = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 0 })
+
+const AGE_NOTE: Record<AgeCat, string> = { under3: 'до 3 лет', '3to5': '3–5 лет', over5: 'старше 5 лет' }
+
 // Пошлина ЕТС для физлица, в евро.
-function etsDutyEur(v: CalcInput): number {
+function etsDutyEur(v: CalcInput): { eur: number; note: string } {
   if (v.age === 'under3') {
     const b = bracket(tariffs.ets.under3, 'maxPriceEur', v.priceEur)
-    return Math.max(v.priceEur * b.pct, v.engineCc * b.minPerCc)
+    const byPct = v.priceEur * b.pct
+    const byCc = v.engineCc * b.minPerCc
+    return byPct >= byCc
+      ? { eur: byPct, note: `${b.pct * 100}% от ${nf.format(v.priceEur)} € (авто до 3 лет)` }
+      : { eur: byCc, note: `минимум ${b.minPerCc} €/см³ × ${nf.format(v.engineCc)} см³ (авто до 3 лет)` }
   }
   const table = v.age === '3to5' ? tariffs.ets.age3to5 : tariffs.ets.over5
-  return v.engineCc * bracket(table, 'maxCc', v.engineCc).perCc
+  const perCc = bracket(table, 'maxCc', v.engineCc).perCc
+  return { eur: v.engineCc * perCc, note: `${nf.format(v.engineCc)} см³ × ${perCc} €/см³ (${AGE_NOTE[v.age]})` }
 }
 
-function utilFee(v: CalcInput, warnings: string[]): number {
+const CC_GROUP_NOTE: Record<string, string> = {
+  '1000': 'до 1 л',
+  '2000': '1–2 л',
+  '3000': '2–3 л',
+  '3500': '3–3,5 л',
+  null: 'свыше 3,5 л',
+}
+
+function utilFee(v: CalcInput, warnings: string[]): { rub: number; note: string } {
   const p = tariffs.util.privileged
-  const maxHp = v.fuel === 'ice' ? p.maxPowerHpIce : p.maxPowerHpEv
+  const isIce = v.fuel === 'ice'
+  const maxHp = isIce ? p.maxPowerHpIce : p.maxPowerHpEv
+  const ageNote = v.age === 'under3' ? 'авто до 3 лет' : 'авто старше 3 лет'
   if (v.personalUse && v.powerHp <= maxHp) {
-    return v.age === 'under3' ? p.under3 : p.over3
+    return {
+      rub: v.age === 'under3' ? p.under3 : p.over3,
+      note: `льгота физлица: до ${maxHp} л.с., ${ageNote}`,
+    }
   }
 
   let row: UtilRow | null
-  if (v.fuel === 'ice') {
+  let groupNote: string
+  if (isIce) {
     const group = bracket(tariffs.util.commercialIce, 'maxCc', v.engineCc)
     row = group.rows && bracket(group.rows, 'maxHp', v.powerHp)
+    groupNote = `ДВС ${CC_GROUP_NOTE[String(group.maxCc)]}`
   } else {
     row = bracket(tariffs.util.commercialEv, 'maxHp', v.powerHp)
+    groupNote = 'электро/гибрид'
   }
 
   const amount = row && (v.age === 'under3' ? row.under3 : row.over3)
   if (amount == null) {
     warnings.push('Ставка утильсбора для этого объёма/мощности не заполнена в тарифах — сумма не учтена, уточните вручную.')
-    return 0
+    return { rub: 0, note: 'ставка не заполнена' }
   }
-  return amount
+  const hpNote = row!.maxHp == null ? 'свыше 500 л.с.' : `до ${row!.maxHp} л.с.`
+  return { rub: amount, note: `коммерческая ставка: ${groupNote}, ${hpNote}, ${ageNote}` }
 }
 
-function customsFee(valueRub: number, warnings: string[]): number {
+function customsFee(valueRub: number, warnings: string[]): { rub: number; note: string } {
   const b = bracket(tariffs.customsFee, 'maxValueRub', valueRub)
   if (!b.verified) warnings.push('Ставка таможенного сбора для этой стоимости не сверена с НПА.')
-  return b.fee
+  const note =
+    b.maxValueRub == null
+      ? 'сбор за оформление: стоимость свыше 10 млн ₽'
+      : `сбор за оформление: стоимость до ${nf.format(b.maxValueRub)} ₽`
+  return { rub: b.fee, note }
 }
 
-function evExcise(powerHp: number, warnings: string[]): number {
+function evExcise(powerHp: number, warnings: string[]): { rub: number; note: string } {
   const b = bracket(tariffs.ev.excisePerHp, 'maxHp', powerHp)
   if (!b.verified) warnings.push('Ставка акциза не сверена с НПА 2026 года.')
-  return powerHp * b.rate
+  return { rub: powerHp * b.rate, note: `${powerHp} л.с. × ${b.rate} ₽/л.с.` }
 }
 
 export function calcCustoms(v: CalcInput, eurRub: number): CalcResult {
   const warnings: string[] = []
   const priceRub = v.priceEur * eurRub
+  const notes = {} as CalcNotes
   let dutyRub: number
   let exciseRub = 0
   let vatRub = 0
 
   if (v.fuel === 'ev') {
     dutyRub = priceRub * tariffs.ev.dutyPct
-    exciseRub = evExcise(v.powerHp, warnings)
+    notes.duty = `${tariffs.ev.dutyPct * 100}% от стоимости (электромобиль)`
+    const excise = evExcise(v.powerHp, warnings)
+    exciseRub = excise.rub
+    notes.excise = excise.note
     vatRub = (priceRub + dutyRub + exciseRub) * tariffs.vatPct
+    notes.vat = `${tariffs.vatPct * 100}% от (цена + пошлина + акциз)`
   } else {
-    dutyRub = etsDutyEur(v) * eurRub
+    const duty = etsDutyEur(v)
+    dutyRub = duty.eur * eurRub
+    notes.duty = duty.note
   }
 
-  return {
-    dutyRub,
-    exciseRub,
-    vatRub,
-    utilRub: utilFee(v, warnings),
-    customsFeeRub: customsFee(priceRub, warnings),
-    warnings,
-  }
+  const util = utilFee(v, warnings)
+  const fee = customsFee(priceRub, warnings)
+  notes.util = util.note
+  notes.customsFee = fee.note
+
+  return { dutyRub, exciseRub, vatRub, utilRub: util.rub, customsFeeRub: fee.rub, notes, warnings }
 }
