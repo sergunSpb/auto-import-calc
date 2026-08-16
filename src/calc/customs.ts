@@ -109,12 +109,16 @@ function etsDutyEur(v: CalcInput): { eur: number; note: string } {
     const byPct = v.priceEur * b.pct
     const byCc = v.engineCc * b.minPerCc
     return byPct >= byCc
-      ? { eur: byPct, note: `${b.pct * 100}% от ${nf.format(v.priceEur)} € (авто до 3 лет)` }
-      : { eur: byCc, note: `минимум ${b.minPerCc} €/см³ × ${nf.format(v.engineCc)} см³ (авто до 3 лет)` }
+      ? { eur: byPct, note: `${b.pct * 100}% × ${nf.format(v.priceEur)} € = ${nf.format(byPct)} € (авто до 3 лет)` }
+      : {
+          eur: byCc,
+          note: `минимум ${b.minPerCc} €/см³ × ${nf.format(v.engineCc)} см³ = ${nf.format(byCc)} € (авто до 3 лет)`,
+        }
   }
   const table = v.age === '3to5' ? tariffs.ets.age3to5 : tariffs.ets.over5
   const perCc = bracket(table, 'maxCc', v.engineCc).perCc
-  return { eur: v.engineCc * perCc, note: `${nf.format(v.engineCc)} см³ × ${perCc} €/см³ (${AGE_NOTE[v.age]})` }
+  const eur = v.engineCc * perCc
+  return { eur, note: `${nf.format(v.engineCc)} см³ × ${perCc} €/см³ = ${nf.format(eur)} € (${AGE_NOTE[v.age]})` }
 }
 
 const CC_GROUP_NOTE: Record<string, string> = {
@@ -183,16 +187,16 @@ export function calcCustoms(v: CalcInput, eurRub: number): CalcResult {
 
   if (v.fuel === 'ev') {
     dutyRub = priceRub * tariffs.ev.dutyPct
-    notes.duty = `${tariffs.ev.dutyPct * 100}% от стоимости (электромобиль)`
+    notes.duty = `${tariffs.ev.dutyPct * 100}% × ${nf.format(priceRub)} ₽ (электромобиль)`
     const excise = evExcise(v.powerHp, warnings)
     exciseRub = excise.rub
     notes.excise = excise.note
     vatRub = (priceRub + dutyRub + exciseRub) * tariffs.vatPct
-    notes.vat = `${tariffs.vatPct * 100}% от (цена + пошлина + акциз)`
+    notes.vat = `${tariffs.vatPct * 100}% × ${nf.format(priceRub + dutyRub + exciseRub)} ₽ (цена + пошлина + акциз)`
   } else {
     const duty = etsDutyEur(v)
     dutyRub = duty.eur * eurRub
-    notes.duty = duty.note
+    notes.duty = `${duty.note} × курс ${eurRub.toFixed(2)} ₽/€`
   }
 
   const util = utilFee(v, warnings)
