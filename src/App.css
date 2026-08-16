@@ -86,6 +86,10 @@ select {
   border-bottom: 1px dashed var(--border, #eee);
 }
 
+.result dl div[title] {
+  cursor: help;
+}
+
 .result dt {
   color: var(--text, #666);
 }

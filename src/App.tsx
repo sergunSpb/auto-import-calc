@@ -355,27 +355,27 @@ export default function App() {
               </dt>
               <dd>{rub(b.priceRub)}</dd>
             </div>
-            <div>
+            <div title={b.notes.duty}>
               <dt>Пошлина<span className="note">{b.notes.duty}</span></dt>
               <dd>{rub(b.dutyRub)}</dd>
             </div>
             {b.exciseRub > 0 && (
-              <div>
+              <div title={b.notes.excise}>
                 <dt>Акциз<span className="note">{b.notes.excise}</span></dt>
                 <dd>{rub(b.exciseRub)}</dd>
               </div>
             )}
             {b.vatRub > 0 && (
-              <div>
+              <div title={b.notes.vat}>
                 <dt>НДС<span className="note">{b.notes.vat}</span></dt>
                 <dd>{rub(b.vatRub)}</dd>
               </div>
             )}
-            <div>
+            <div title={b.notes.util}>
               <dt>Утильсбор<span className="note">{b.notes.util}</span></dt>
               <dd>{rub(b.utilRub)}</dd>
             </div>
-            <div>
+            <div title={b.notes.customsFee}>
               <dt>Таможенный сбор<span className="note">{b.notes.customsFee}</span></dt>
               <dd>{rub(b.customsFeeRub)}</dd>
             </div>
