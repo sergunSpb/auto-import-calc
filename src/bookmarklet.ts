@@ -31,13 +31,13 @@ if(h.endsWith('copart.com')){
   const eng=[...document.querySelectorAll('li,dd,span')].map(e=>e.textContent||'').find(s=>/engine/i.test(s)&&/\\dL/i.test(s));
   q.cc=ccL(eng||t);
 }else if(h.endsWith('bid.cars')){
-  const t=(document.querySelector('h1')||{}).textContent||document.title;
-  q.name=t.replace(/\\s+/g,' ').trim().slice(0,80);q.ym=year(t);q.cur='USD';
+  q.name=(document.title.split('|')[0]||'').trim().slice(0,80);
+  q.ym=year(q.name);q.cur='USD';
   const b=document.body.innerText;
-  const p=(b.match(/(?:Buy now|Final bid|Current bid|Купить сейчас|Финальная ставка|Текущая ставка)[^$]{0,60}\\$ ?([\\d,\\u00A0 ]{2,})/i)||[])[1];
+  const p=(b.match(/(?:Buy now|Купить сейчас)[^$]{0,30}\\$ ?([\\d,]+)/i)||b.match(/(?:Estimated (?:retail )?value|Оценочная стоимость)[^$]{0,30}\\$ ?([\\d,]+)/i)||[])[1];
   if(p)q.price=num(p);
   const e=(b.match(/(?:Engine|Двигатель)[^\\n]{0,40}?(\\d(?:\\.\\d)?)\\s*L/i)||[])[1];
-  q.cc=e?Math.round(+e*1000):ccL(t);
+  if(e)q.cc=Math.round(+e*1000);
   if(/(?:Fuel|Топливо)[^\\n]{0,30}(?:Electric|Электро)/i.test(b))q.fuel='ev';
 }else if(h.endsWith('che168.com')){
   const t=(document.querySelector('h3.car-brand-name,h1')||{}).textContent||document.title;

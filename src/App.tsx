@@ -21,6 +21,7 @@ interface Form {
   deliveryToBorderCurrency: Currency
   deliveryRf: number
   paperwork: number // СБКТС + ЭПТС + брокер + СВХ
+  commission: number // комиссия компании-посредника
   other: number
 }
 
@@ -44,6 +45,7 @@ const DEFAULT_FORM: Form = {
   deliveryToBorderCurrency: DELIVERY_PRESETS.usa.currency,
   deliveryRf: DELIVERY_PRESETS.usa.rf,
   paperwork: 110000,
+  commission: 0,
   other: 0,
 }
 
@@ -59,6 +61,13 @@ const AGE_LABELS = { under3: 'младше 3 лет', '3to5': '3–5 лет', ov
 const fmt = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 0 })
 const rub = (n: number) => `${fmt.format(Math.round(n))} ₽`
 
+// Пустое поле вместо 0 — иначе ноль в контролируемом number-инпуте не даёт стереть себя.
+const blankZero = (n: number) => (n === 0 ? '' : n)
+
+const MONTHS = ['янв', 'фев', 'мар', 'апр', 'май', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек']
+const THIS_YEAR = new Date().getFullYear()
+const YEARS = Array.from({ length: 31 }, (_, i) => String(THIS_YEAR - i))
+
 function loadOffers(): Offer[] {
   try {
     const offers = JSON.parse(localStorage.getItem(OFFERS_KEY) ?? '[]') as (Offer & {
@@ -67,7 +76,11 @@ function loadOffers(): Offer[] {
     // миграция сохранённых до объединения полей СБКТС и брокера в одно
     return offers.map((o) => ({
       ...o,
-      form: { ...o.form, paperwork: o.form.paperwork ?? (o.form.sbkts ?? 0) + (o.form.brokerSvh ?? 0) },
+      form: {
+        ...o.form,
+        paperwork: o.form.paperwork ?? (o.form.sbkts ?? 0) + (o.form.brokerSvh ?? 0),
+        commission: o.form.commission ?? 0,
+      },
     }))
   } catch {
     return []
@@ -101,6 +114,7 @@ function useBreakdown(form: Form, rates: Rates) {
       deliveryToBorderRub +
       form.deliveryRf +
       form.paperwork +
+      form.commission +
       form.other
     return { age, priceRub, deliveryToBorderRub, totalRub, ...calc }
   }, [form, rates])
@@ -219,7 +233,7 @@ export default function App() {
           <div className="row">
             <label>
               Цена
-              <input type="number" min="0" value={form.price} onChange={num('price')} />
+              <input type="number" min="0" placeholder="0" value={blankZero(form.price)} onChange={num('price')} />
             </label>
             <label>
               Валюта
@@ -232,8 +246,28 @@ export default function App() {
               </select>
             </label>
             <label>
-              Выпуск (месяц)
-              <input type="month" value={form.manufactured} onChange={(e) => set('manufactured', e.target.value)} />
+              Год выпуска
+              <select
+                value={form.manufactured.slice(0, 4)}
+                onChange={(e) => set('manufactured', `${e.target.value}-${form.manufactured.slice(5, 7)}`)}
+              >
+                {YEARS.map((y) => (
+                  <option key={y}>{y}</option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Месяц
+              <select
+                value={form.manufactured.slice(5, 7)}
+                onChange={(e) => set('manufactured', `${form.manufactured.slice(0, 4)}-${e.target.value}`)}
+              >
+                {MONTHS.map((m, i) => (
+                  <option key={m} value={String(i + 1).padStart(2, '0')}>
+                    {m}
+                  </option>
+                ))}
+              </select>
             </label>
           </div>
           <div className="row">
@@ -248,12 +282,12 @@ export default function App() {
             {form.fuel !== 'ev' && (
               <label>
                 Объём, см³
-                <input type="number" min="0" value={form.engineCc} onChange={num('engineCc')} />
+                <input type="number" min="0" placeholder="0" value={blankZero(form.engineCc)} onChange={num('engineCc')} />
               </label>
             )}
             <label>
               Мощность, л.с.
-              <input type="number" min="0" value={form.powerHp} onChange={num('powerHp')} />
+              <input type="number" min="0" placeholder="0" value={blankZero(form.powerHp)} onChange={num('powerHp')} />
             </label>
           </div>
           <label className="check">
@@ -273,7 +307,7 @@ export default function App() {
           <div className="row">
             <label>
               До границы РФ
-              <input type="number" min="0" value={form.deliveryToBorder} onChange={num('deliveryToBorder')} />
+              <input type="number" min="0" placeholder="0" value={blankZero(form.deliveryToBorder)} onChange={num('deliveryToBorder')} />
             </label>
             <label>
               Валюта
@@ -290,17 +324,21 @@ export default function App() {
             </label>
             <label>
               По РФ, ₽
-              <input type="number" min="0" value={form.deliveryRf} onChange={num('deliveryRf')} />
+              <input type="number" min="0" placeholder="0" value={blankZero(form.deliveryRf)} onChange={num('deliveryRf')} />
             </label>
           </div>
           <div className="row">
             <label>
               СБКТС + ЭПТС + брокер, ₽
-              <input type="number" min="0" value={form.paperwork} onChange={num('paperwork')} />
+              <input type="number" min="0" placeholder="0" value={blankZero(form.paperwork)} onChange={num('paperwork')} />
+            </label>
+            <label>
+              Комиссия компании, ₽
+              <input type="number" min="0" placeholder="0" value={blankZero(form.commission)} onChange={num('commission')} />
             </label>
             <label>
               Прочее, ₽
-              <input type="number" min="0" value={form.other} onChange={num('other')} />
+              <input type="number" min="0" placeholder="0" value={blankZero(form.other)} onChange={num('other')} />
             </label>
           </div>
         </section>
@@ -355,6 +393,7 @@ export default function App() {
               <dt>Оформление<span className="note">СБКТС, ЭПТС, брокер, СВХ</span></dt>
               <dd>{rub(form.paperwork)}</dd>
             </div>
+            {form.commission > 0 && <div><dt>Комиссия компании</dt><dd>{rub(form.commission)}</dd></div>}
             {form.other > 0 && <div><dt>Прочее</dt><dd>{rub(form.other)}</dd></div>}
           </dl>
           <p className="total">Итого: {rub(b.totalRub)}</p>
