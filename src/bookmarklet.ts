@@ -34,11 +34,11 @@ if(h.endsWith('copart.com')){
   const t=(document.querySelector('h1')||{}).textContent||document.title;
   q.name=t.replace(/\\s+/g,' ').trim().slice(0,80);q.ym=year(t);q.cur='USD';
   const b=document.body.innerText;
-  const p=(b.match(/(?:Buy now|Final bid|Current bid)[^$]{0,40}\\$\\s?([\\d,]+)/i)||[])[1];
+  const p=(b.match(/(?:Buy now|Final bid|Current bid|Купить сейчас|Финальная ставка|Текущая ставка)[^$]{0,60}\\$ ?([\\d,\\u00A0 ]{2,})/i)||[])[1];
   if(p)q.price=num(p);
-  const e=(b.match(/Engine[^\\n]{0,30}?(\\d(?:\\.\\d)?)\\s*L/i)||[])[1];
+  const e=(b.match(/(?:Engine|Двигатель)[^\\n]{0,40}?(\\d(?:\\.\\d)?)\\s*L/i)||[])[1];
   q.cc=e?Math.round(+e*1000):ccL(t);
-  if(/Fuel[^\\n]{0,20}Electric/i.test(b))q.fuel='ev';
+  if(/(?:Fuel|Топливо)[^\\n]{0,30}(?:Electric|Электро)/i.test(b))q.fuel='ev';
 }else if(h.endsWith('che168.com')){
   const t=(document.querySelector('h3.car-brand-name,h1')||{}).textContent||document.title;
   q.name=t.replace(/\\s+/g,' ').trim().slice(0,80);q.ym=year(t);q.cur='CNY';
