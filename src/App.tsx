@@ -20,8 +20,7 @@ interface Form {
   deliveryToBorder: number
   deliveryToBorderCurrency: Currency
   deliveryRf: number
-  sbkts: number
-  brokerSvh: number
+  paperwork: number // СБКТС + ЭПТС + брокер + СВХ
   other: number
 }
 
@@ -44,8 +43,7 @@ const DEFAULT_FORM: Form = {
   deliveryToBorder: DELIVERY_PRESETS.usa.toBorder,
   deliveryToBorderCurrency: DELIVERY_PRESETS.usa.currency,
   deliveryRf: DELIVERY_PRESETS.usa.rf,
-  sbkts: 45000,
-  brokerSvh: 30000,
+  paperwork: 110000,
   other: 0,
 }
 
@@ -63,7 +61,14 @@ const rub = (n: number) => `${fmt.format(Math.round(n))} ₽`
 
 function loadOffers(): Offer[] {
   try {
-    return JSON.parse(localStorage.getItem(OFFERS_KEY) ?? '[]') as Offer[]
+    const offers = JSON.parse(localStorage.getItem(OFFERS_KEY) ?? '[]') as (Offer & {
+      form: Form & { sbkts?: number; brokerSvh?: number }
+    })[]
+    // миграция сохранённых до объединения полей СБКТС и брокера в одно
+    return offers.map((o) => ({
+      ...o,
+      form: { ...o.form, paperwork: o.form.paperwork ?? (o.form.sbkts ?? 0) + (o.form.brokerSvh ?? 0) },
+    }))
   } catch {
     return []
   }
@@ -95,8 +100,7 @@ function useBreakdown(form: Form, rates: Rates) {
       calc.customsFeeRub +
       deliveryToBorderRub +
       form.deliveryRf +
-      form.sbkts +
-      form.brokerSvh +
+      form.paperwork +
       form.other
     return { age, priceRub, deliveryToBorderRub, totalRub, ...calc }
   }, [form, rates])
@@ -291,12 +295,8 @@ export default function App() {
           </div>
           <div className="row">
             <label>
-              СБКТС + лаборатория, ₽
-              <input type="number" min="0" value={form.sbkts} onChange={num('sbkts')} />
-            </label>
-            <label>
-              Брокер + СВХ, ₽
-              <input type="number" min="0" value={form.brokerSvh} onChange={num('brokerSvh')} />
+              СБКТС + ЭПТС + брокер, ₽
+              <input type="number" min="0" value={form.paperwork} onChange={num('paperwork')} />
             </label>
             <label>
               Прочее, ₽
@@ -351,8 +351,10 @@ export default function App() {
               <dd>{rub(b.deliveryToBorderRub)}</dd>
             </div>
             <div><dt>Доставка по РФ</dt><dd>{rub(form.deliveryRf)}</dd></div>
-            <div><dt>СБКТС + лаборатория</dt><dd>{rub(form.sbkts)}</dd></div>
-            <div><dt>Брокер + СВХ</dt><dd>{rub(form.brokerSvh)}</dd></div>
+            <div>
+              <dt>Оформление<span className="note">СБКТС, ЭПТС, брокер, СВХ</span></dt>
+              <dd>{rub(form.paperwork)}</dd>
+            </div>
             {form.other > 0 && <div><dt>Прочее</dt><dd>{rub(form.other)}</dd></div>}
           </dl>
           <p className="total">Итого: {rub(b.totalRub)}</p>
@@ -401,27 +403,34 @@ export default function App() {
       {offers.length > 0 && (
         <section className="card">
           <h2>Сравнение предложений</h2>
-          <table>
-            <thead>
-              <tr><th>#</th><th>Название</th><th>Ссылка</th><th>Итого под ключ</th><th></th></tr>
-            </thead>
-            <tbody>
-              {offers.map((o, i) => (
-                <tr key={o.savedAt} className={i === 0 ? 'best' : undefined}>
-                  <td>{i + 1}</td>
-                  <td>{o.form.name}</td>
-                  <td>{o.form.url && <a href={o.form.url} target="_blank" rel="noreferrer">объявление</a>}</td>
-                  <td>{rub(o.totalRub)}</td>
-                  <td>
-                    <button type="button" className="link" onClick={() => setForm(o.form)}>открыть</button>
-                    <button type="button" className="link danger" onClick={() => removeOffer(i)}>удалить</button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <div className="table-wrap">
+            <table>
+              <thead>
+                <tr><th>#</th><th>Название</th><th>Ссылка</th><th>Итого под ключ</th><th></th></tr>
+              </thead>
+              <tbody>
+                {offers.map((o, i) => (
+                  <tr key={o.savedAt} className={i === 0 ? 'best' : undefined}>
+                    <td>{i + 1}</td>
+                    <td>{o.form.name}</td>
+                    <td>{o.form.url && <a href={o.form.url} target="_blank" rel="noreferrer">объявление</a>}</td>
+                    <td>{rub(o.totalRub)}</td>
+                    <td>
+                      <button type="button" className="link" onClick={() => setForm(o.form)}>открыть</button>
+                      <button type="button" className="link danger" onClick={() => removeOffer(i)}>удалить</button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </section>
       )}
+
+      <div className="sticky-total">
+        <span>Итого под ключ</span>
+        <span>{rub(b.totalRub)}</span>
+      </div>
     </main>
   )
 }
