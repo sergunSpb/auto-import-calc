@@ -1,0 +1,125 @@
+{
+  "version": "2027-01",
+  "comment": "Утильсбор с 01.01.2027: коэффициенты ПП РФ № 1291 (ред. № 1713 от 01.11.2025) × базовая ставка 20 000 ₽.",
+  "sources": [
+    "https://www.garant.ru/products/ipo/prime/doc/412883985/",
+    "https://deloprava.ru/postanovlenie-pravitelstva-rf-ot-01-11-2025-%E2%84%96-1713/"
+  ],
+  "privileged": {
+    "maxPowerHpIce": 160,
+    "maxEngineCcIce": 3000,
+    "maxPowerHpEv": 80,
+    "under3": 3400,
+    "over3": 5200
+  },
+  "commercialIce": [
+    {
+      "maxCc": 1000,
+      "rows": [
+        { "maxHp": 160, "under3": 327400, "over3": 607200 },
+        { "maxHp": 190, "under3": 338000, "over3": 625400 },
+        { "maxHp": 220, "under3": 348400, "over3": 644200 },
+        { "maxHp": 250, "under3": 356400, "over3": 662600 },
+        { "maxHp": 280, "under3": 380200, "over3": 662600 },
+        { "maxHp": 310, "under3": 380200, "over3": 662600 },
+        { "maxHp": 340, "under3": 380200, "over3": 662600 },
+        { "maxHp": 370, "under3": 380200, "over3": 662600 },
+        { "maxHp": 400, "under3": 380200, "over3": 662600 },
+        { "maxHp": 430, "under3": 380200, "over3": 662600 },
+        { "maxHp": 460, "under3": 380200, "over3": 662600 },
+        { "maxHp": 500, "under3": 380200, "over3": 662600 },
+        { "maxHp": null, "under3": 380200, "over3": 662600 }
+      ]
+    },
+    {
+      "maxCc": 2000,
+      "rows": [
+        { "maxHp": 160, "under3": 880800, "over3": 1549600 },
+        { "maxHp": 190, "under3": 990000, "over3": 1642000 },
+        { "maxHp": 220, "under3": 1048000, "over3": 1742400 },
+        { "maxHp": 250, "under3": 1111400, "over3": 1845400 },
+        { "maxHp": 280, "under3": 1256600, "over3": 2022200 },
+        { "maxHp": 310, "under3": 1420400, "over3": 2212400 },
+        { "maxHp": 340, "under3": 1605200, "over3": 2423600 },
+        { "maxHp": 370, "under3": 1829600, "over3": 2653200 },
+        { "maxHp": 400, "under3": 2085600, "over3": 2904000 },
+        { "maxHp": 430, "under3": 2376000, "over3": 3181200 },
+        { "maxHp": 460, "under3": 2711200, "over3": 3484800 },
+        { "maxHp": 500, "under3": 3088800, "over3": 3814800 },
+        { "maxHp": null, "under3": 3521800, "over3": 4176400 }
+      ]
+    },
+    {
+      "maxCc": 3000,
+      "rows": [
+        { "maxHp": 160, "under3": 2475600, "over3": 3748000 },
+        { "maxHp": 190, "under3": 2537400, "over3": 3801600 },
+        { "maxHp": 220, "under3": 2600400, "over3": 3851800 },
+        { "maxHp": 250, "under3": 2642600, "over3": 3907200 },
+        { "maxHp": 280, "under3": 2772000, "over3": 4026000 },
+        { "maxHp": 310, "under3": 2882800, "over3": 4147400 },
+        { "maxHp": 340, "under3": 2999000, "over3": 4261000 },
+        { "maxHp": 370, "under3": 3117800, "over3": 4379800 },
+        { "maxHp": 400, "under3": 3244600, "over3": 4503800 },
+        { "maxHp": 430, "under3": 3374000, "over3": 4630600 },
+        { "maxHp": 460, "under3": 3508600, "over3": 4760000 },
+        { "maxHp": 500, "under3": 3648400, "over3": 4892000 },
+        { "maxHp": null, "under3": 3793600, "over3": 5029200 }
+      ]
+    },
+    {
+      "maxCc": 3500,
+      "rows": [
+        { "maxHp": 160, "under3": 2842400, "over3": 4351800 },
+        { "maxHp": 190, "under3": 2898800, "over3": 4400800 },
+        { "maxHp": 220, "under3": 2956800, "over3": 4448400 },
+        { "maxHp": 250, "under3": 3017600, "over3": 4496000 },
+        { "maxHp": 280, "under3": 3091400, "over3": 4559200 },
+        { "maxHp": 310, "under3": 3168000, "over3": 4672800 },
+        { "maxHp": 340, "under3": 3342200, "over3": 4791600 },
+        { "maxHp": 370, "under3": 3527000, "over3": 4934200 },
+        { "maxHp": 400, "under3": 3722400, "over3": 5082000 },
+        { "maxHp": 430, "under3": 3925600, "over3": 5235200 },
+        { "maxHp": 460, "under3": 4142200, "over3": 5390800 },
+        { "maxHp": 500, "under3": 4369200, "over3": 5554600 },
+        { "maxHp": null, "under3": 4609400, "over3": 5720800 }
+      ]
+    },
+    {
+      "maxCc": null,
+      "rows": [
+        { "maxHp": 160, "under3": 3619800, "over3": 4758400 },
+        { "maxHp": 190, "under3": 3680200, "over3": 4828600 },
+        { "maxHp": 220, "under3": 3743600, "over3": 4902400 },
+        { "maxHp": 250, "under3": 3806800, "over3": 4976400 },
+        { "maxHp": 280, "under3": 3883400, "over3": 5090000 },
+        { "maxHp": 310, "under3": 3960000, "over3": 5206000 },
+        { "maxHp": 340, "under3": 4100000, "over3": 5491200 },
+        { "maxHp": 370, "under3": 4243200, "over3": 5794800 },
+        { "maxHp": 400, "under3": 4393000, "over3": 6114200 },
+        { "maxHp": 430, "under3": 4546000, "over3": 6449600 },
+        { "maxHp": 460, "under3": 4704400, "over3": 6806000 },
+        { "maxHp": 500, "under3": 4868200, "over3": 7180800 },
+        { "maxHp": null, "under3": 5039800, "over3": 7574200 }
+      ]
+    }
+  ],
+  "commercialEv": [
+    { "maxHp": 80, "under3": 881000, "over3": 1549600 },
+    { "maxHp": 100, "under3": 1090400, "over3": 1805800 },
+    { "maxHp": 130, "under3": 1449400, "over3": 2104000 },
+    { "maxHp": 160, "under3": 1716000, "over3": 2450000 },
+    { "maxHp": 190, "under3": 2032800, "over3": 2853800 },
+    { "maxHp": 220, "under3": 2413000, "over3": 3326400 },
+    { "maxHp": 250, "under3": 2859200, "over3": 3875600 },
+    { "maxHp": 280, "under3": 3387200, "over3": 4514400 },
+    { "maxHp": 310, "under3": 4012800, "over3": 5258800 },
+    { "maxHp": 340, "under3": 4012800, "over3": 5258800 },
+    { "maxHp": 370, "under3": 4012800, "over3": 5258800 },
+    { "maxHp": 400, "under3": 4012800, "over3": 5258800 },
+    { "maxHp": 430, "under3": 4012800, "over3": 5258800 },
+    { "maxHp": 460, "under3": 4012800, "over3": 5258800 },
+    { "maxHp": 500, "under3": 4012800, "over3": 5258800 },
+    { "maxHp": null, "under3": 4012800, "over3": 5258800 }
+  ]
+}
