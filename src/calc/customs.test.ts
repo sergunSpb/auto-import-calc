@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { ageCategory, calcCustoms, type CalcInput } from './customs'
+import { ageCategory, calcCustoms as calcCustomsAt, utilYear, type CalcInput } from './customs'
 
 const EUR = 100 // курс для читаемых чисел
+const MID_2026 = new Date(2026, 7, 3)
+const DECEMBER_2026 = new Date(2026, 11, 22)
+
+// Дата зафиксирована: от неё зависит год ставок утильсбора.
+const calcCustoms = (v: CalcInput, eurRub: number, now = MID_2026) => calcCustomsAt(v, eurRub, now)
 
 const base: CalcInput = {
   priceEur: 10000,
@@ -74,6 +79,20 @@ describe('утильсбор', () => {
     expect(r.utilRub).toBe(1492000)
   })
 
+  it('льгота физлица действует до 3 л включительно', () => {
+    expect(calcCustoms({ ...base, engineCc: 3000 }, EUR, DECEMBER_2026).utilRub).toBe(5200)
+  })
+
+  it('свыше 3 л льготы нет даже до 160 л.с.', () => {
+    // 3001cc, 150 л.с., старше 3 лет: 217,59 × 20 000
+    expect(calcCustoms({ ...base, engineCc: 3001 }, EUR, DECEMBER_2026).utilRub).toBe(4351800)
+  })
+
+  it('последовательный гибрид до 80 л.с.: объём двигателя на льготу не влияет', () => {
+    const r = calcCustoms({ ...base, fuel: 'hybrid', engineCc: 3500, powerHp: 75 }, EUR, DECEMBER_2026)
+    expect(r.utilRub).toBe(5200)
+  })
+
   it('не для личного пользования — коммерческая ставка при любой мощности', () => {
     // 1998cc, 150 л.с., до 3 лет -> 800 800
     const r = calcCustoms({ ...base, age: 'under3', personalUse: false }, EUR)
@@ -100,6 +119,44 @@ describe('утильсбор', () => {
     const r = calcCustoms({ ...base, engineCc: 4400, powerHp: 300 }, EUR)
     expect(r.utilRub).toBe(0)
     expect(r.warnings.some((w) => w.includes('утильсбора'))).toBe(true)
+  })
+})
+
+describe('год ставок утильсбора', () => {
+  it('до НГ 3 недели и больше — текущий год', () => {
+    expect(utilYear(MID_2026)).toBe(2026)
+    expect(utilYear(new Date(2026, 11, 11))).toBe(2026)
+  })
+
+  it('до НГ меньше 3 недель — следующий год', () => {
+    expect(utilYear(new Date(2026, 11, 11, 0, 1))).toBe(2027)
+    expect(utilYear(new Date(2026, 11, 31, 23, 59))).toBe(2027)
+  })
+
+  it('после НГ — уже наступивший год', () => {
+    expect(utilYear(new Date(2027, 0, 1))).toBe(2027)
+  })
+
+  it('в конце декабря 2026 коммерческая ставка берётся на 2027 год', () => {
+    // 1998cc, 190 л.с., старше 3 лет: 82,1 × 20 000
+    const r = calcCustoms({ ...base, powerHp: 190 }, EUR, DECEMBER_2026)
+    expect(r.utilRub).toBe(1642000)
+    expect(r.notes.util).toContain('2027')
+  })
+
+  it('электро 150 л.с. до 3 лет по ставкам 2027 года', () => {
+    const r = calcCustoms({ ...base, fuel: 'ev', engineCc: 0, powerHp: 150, age: 'under3' }, EUR, DECEMBER_2026)
+    expect(r.utilRub).toBe(1716000)
+  })
+
+  it('льгота физлица в 2027 году не меняется', () => {
+    expect(calcCustoms(base, EUR, DECEMBER_2026).utilRub).toBe(5200)
+  })
+
+  it('нет ставок на нужный год — последние известные и предупреждение', () => {
+    const r = calcCustoms({ ...base, powerHp: 190 }, EUR, new Date(2027, 11, 22))
+    expect(r.utilRub).toBe(1642000)
+    expect(r.warnings.some((w) => w.includes('2028'))).toBe(true)
   })
 })
 

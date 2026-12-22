@@ -3,13 +3,14 @@ import { bookmarkletHref } from './bookmarklet'
 import { ageCategory, calcCustoms, tariffs, type Fuel } from './calc/customs'
 import { parseImportParams } from './importParams'
 import { extractEncarId, fetchEncarListing } from './parsers/encar'
-import { DELIVERY_PRESETS, SOURCE_LABELS, sourceFromUrl, type Source } from './presets'
+import { DELIVERY_PRESETS, SOURCE_LABELS, sourceFromUrl, usaCommissionUsd, type Source } from './presets'
 import { FALLBACK_RATES, fetchCbrRates, toRub, type Currency, type Rates } from './rates'
 import './App.css'
 
 interface Form {
   name: string
   url: string
+  source: Source | null // страна покупки; null — не определена
   price: number
   currency: Currency
   manufactured: string // YYYY-MM
@@ -21,7 +22,7 @@ interface Form {
   deliveryToBorderCurrency: Currency
   deliveryRf: number
   paperwork: number // СБКТС + ЭПТС + брокер + СВХ
-  commission: number // комиссия компании-посредника
+  commission: number // комиссия компании-посредника, ₽; для США считается автоматически
   other: number
 }
 
@@ -34,6 +35,7 @@ interface Offer {
 const DEFAULT_FORM: Form = {
   name: '',
   url: '',
+  source: 'usa',
   price: 15000,
   currency: 'USD',
   manufactured: '2022-06',
@@ -52,7 +54,7 @@ const DEFAULT_FORM: Form = {
 function withDeliveryPreset(f: Form, source: Source | null): Form {
   if (!source) return f
   const p = DELIVERY_PRESETS[source]
-  return { ...f, deliveryToBorder: p.toBorder, deliveryToBorderCurrency: p.currency, deliveryRf: p.rf }
+  return { ...f, source, deliveryToBorder: p.toBorder, deliveryToBorderCurrency: p.currency, deliveryRf: p.rf }
 }
 
 const OFFERS_KEY = 'offers'
@@ -73,11 +75,12 @@ function loadOffers(): Offer[] {
     const offers = JSON.parse(localStorage.getItem(OFFERS_KEY) ?? '[]') as (Offer & {
       form: Form & { sbkts?: number; brokerSvh?: number }
     })[]
-    // миграция сохранённых до объединения полей СБКТС и брокера в одно
+    // миграция сохранённых до объединения полей СБКТС и брокера в одно и до появления страны покупки
     return offers.map((o) => ({
       ...o,
       form: {
         ...o.form,
+        source: o.form.source ?? sourceFromUrl(o.form.url),
         paperwork: o.form.paperwork ?? (o.form.sbkts ?? 0) + (o.form.brokerSvh ?? 0),
         commission: o.form.commission ?? 0,
       },
@@ -104,6 +107,9 @@ function useBreakdown(form: Form, rates: Rates) {
       rates.EUR,
     )
     const deliveryToBorderRub = toRub(form.deliveryToBorder, form.deliveryToBorderCurrency, rates)
+    const priceUsd = form.currency === 'USD' ? form.price : priceRub / rates.USD
+    const commissionUsd = form.source === 'usa' ? usaCommissionUsd(priceUsd) : null
+    const commissionRub = commissionUsd === null ? form.commission : toRub(commissionUsd, 'USD', rates)
     const totalRub =
       priceRub +
       calc.dutyRub +
@@ -114,9 +120,9 @@ function useBreakdown(form: Form, rates: Rates) {
       deliveryToBorderRub +
       form.deliveryRf +
       form.paperwork +
-      form.commission +
+      commissionRub +
       form.other
-    return { age, priceRub, deliveryToBorderRub, totalRub, ...calc }
+    return { age, priceRub, deliveryToBorderRub, commissionUsd, commissionRub, totalRub, ...calc }
   }, [form, rates])
 }
 
@@ -292,7 +298,7 @@ export default function App() {
           </div>
           <label className="check">
             <input type="checkbox" checked={form.personalUse} onChange={(e) => set('personalUse', e.target.checked)} />
-            Для личного пользования (льготный утильсбор до 160 л.с., для электро/гибрида — до 80 л.с.)
+            Для личного пользования (льготный утильсбор до 160 л.с. и до 3 л, для электро/гибрида — до 80 л.с.)
           </label>
 
           <h2>Доставка и оформление</h2>
@@ -333,8 +339,15 @@ export default function App() {
               <input type="number" min="0" placeholder="0" value={blankZero(form.paperwork)} onChange={num('paperwork')} />
             </label>
             <label>
-              Комиссия компании, ₽
-              <input type="number" min="0" placeholder="0" value={blankZero(form.commission)} onChange={num('commission')} />
+              Комиссия компании, {b.commissionUsd === null ? '₽' : '$ (США, авто)'}
+              <input
+                type="number"
+                min="0"
+                placeholder="0"
+                disabled={b.commissionUsd !== null}
+                value={blankZero(b.commissionUsd ?? form.commission)}
+                onChange={num('commission')}
+              />
             </label>
             <label>
               Прочее, ₽
@@ -393,7 +406,17 @@ export default function App() {
               <dt>Оформление<span className="note">СБКТС, ЭПТС, брокер, СВХ</span></dt>
               <dd>{rub(form.paperwork)}</dd>
             </div>
-            {form.commission > 0 && <div><dt>Комиссия компании</dt><dd>{rub(form.commission)}</dd></div>}
+            {b.commissionRub > 0 && (
+              <div>
+                <dt>
+                  Комиссия компании
+                  {b.commissionUsd !== null && (
+                    <span className="note">{`${fmt.format(b.commissionUsd)} USD по курсу ЦБ`}</span>
+                  )}
+                </dt>
+                <dd>{rub(b.commissionRub)}</dd>
+              </div>
+            )}
             {form.other > 0 && <div><dt>Прочее</dt><dd>{rub(form.other)}</dd></div>}
           </dl>
           <p className="total">Итого: {rub(b.totalRub)}</p>

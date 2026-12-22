@@ -15,6 +15,12 @@ export const DELIVERY_PRESETS: Record<Source, DeliveryPreset> = {
   china: { toBorder: 100_000, currency: 'RUB', rf: 200_000 },
 }
 
+const USA_COMMISSION_THRESHOLD_USD = 20_000
+
+export function usaCommissionUsd(priceUsd: number): number {
+  return priceUsd > USA_COMMISSION_THRESHOLD_USD ? 1200 : 600
+}
+
 export const SOURCE_LABELS: Record<Source, string> = { usa: 'США', korea: 'Корея', china: 'Китай' }
 
 export function sourceFromUrl(url: string): Source | null {

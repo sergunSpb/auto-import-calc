@@ -35,6 +35,7 @@
   "util": {
     "privileged": {
       "maxPowerHpIce": 160,
+      "maxEngineCcIce": 3000,
       "maxPowerHpEv": 80,
       "under3": 3400,
       "over3": 5200

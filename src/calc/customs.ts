@@ -1,4 +1,5 @@
 import tariffsJson from '../tariffs/tariffs-2026-01.json'
+import util2027Json from '../tariffs/util-2027-01.json'
 
 // 'ice' — бензин/дизель/параллельный гибрид; 'hybrid' — последовательный гибрид (EREV); 'ev' — электро.
 export type Fuel = 'ice' | 'hybrid' | 'ev'
@@ -66,20 +67,27 @@ interface RateBracket {
   verified: boolean
 }
 
+interface UtilTariffs {
+  privileged: { maxPowerHpIce: number; maxEngineCcIce: number; maxPowerHpEv: number; under3: number; over3: number }
+  commercialIce: IceUtilGroup[]
+  commercialEv: UtilRow[]
+}
+
 interface Tariffs {
   version: string
   ets: { under3: PriceBracket[]; age3to5: CcBracket[]; over5: CcBracket[] }
-  util: {
-    privileged: { maxPowerHpIce: number; maxPowerHpEv: number; under3: number; over3: number }
-    commercialIce: IceUtilGroup[]
-    commercialEv: UtilRow[]
-  }
+  util: UtilTariffs
   customsFee: FeeBracket[]
   ev: { dutyPct: number; excisePerHp: RateBracket[] }
   vatPct: number
 }
 
 export const tariffs = tariffsJson as Tariffs
+
+const LATEST_UTIL_YEAR = 2027
+const UTIL_BY_YEAR: Record<number, UtilTariffs> = { 2026: tariffs.util, [LATEST_UTIL_YEAR]: util2027Json }
+
+const NEXT_YEAR_UTIL_DAYS = 21
 
 const MONTHS_3Y = 36
 const MONTHS_5Y = 60
@@ -91,6 +99,12 @@ export function ageCategory(manufactured: string, now = new Date()): AgeCat {
   if (months < MONTHS_3Y) return 'under3'
   if (months <= MONTHS_5Y) return '3to5'
   return 'over5'
+}
+
+// Авто, купленное под конец года, растаможат уже после НГ — поэтому берём ставки следующего года.
+export function utilYear(now: Date): number {
+  const year = now.getFullYear()
+  return now > new Date(year + 1, 0, 1 - NEXT_YEAR_UTIL_DAYS) ? year + 1 : year
 }
 
 function bracket<T, K extends keyof T>(list: T[], key: K, value: number): T {
@@ -126,26 +140,31 @@ const CC_GROUP_NOTE: Record<string, string> = {
   null: 'свыше 3,5 л',
 }
 
-function utilFee(v: CalcInput, warnings: string[]): { rub: number; note: string } {
-  const p = tariffs.util.privileged
+function utilFee(v: CalcInput, now: Date, warnings: string[]): { rub: number; note: string } {
+  const year = utilYear(now)
+  const ratesYear = UTIL_BY_YEAR[year] ? year : LATEST_UTIL_YEAR
+  if (ratesYear !== year) warnings.push(`Нет ставок утильсбора на ${year} год — взяты ставки ${ratesYear} года.`)
+  const util = UTIL_BY_YEAR[ratesYear]
+  const p = util.privileged
   const isIce = v.fuel === 'ice'
   const maxHp = isIce ? p.maxPowerHpIce : p.maxPowerHpEv
   const ageNote = v.age === 'under3' ? 'авто до 3 лет' : 'авто старше 3 лет'
-  if (v.personalUse && v.powerHp <= maxHp) {
+  const isEngineEligible = !isIce || v.engineCc <= p.maxEngineCcIce
+  if (v.personalUse && v.powerHp <= maxHp && isEngineEligible) {
     return {
       rub: v.age === 'under3' ? p.under3 : p.over3,
-      note: `льгота физлица: до ${maxHp} л.с., ${ageNote}`,
+      note: `ставки ${ratesYear} г., льгота физлица: до ${maxHp} л.с., ${ageNote}`,
     }
   }
 
   let row: UtilRow | null
   let groupNote: string
   if (isIce) {
-    const group = bracket(tariffs.util.commercialIce, 'maxCc', v.engineCc)
+    const group = bracket(util.commercialIce, 'maxCc', v.engineCc)
     row = group.rows && bracket(group.rows, 'maxHp', v.powerHp)
     groupNote = `ДВС ${CC_GROUP_NOTE[String(group.maxCc)]}`
   } else {
-    row = bracket(tariffs.util.commercialEv, 'maxHp', v.powerHp)
+    row = bracket(util.commercialEv, 'maxHp', v.powerHp)
     groupNote = 'электро/гибрид'
   }
 
@@ -155,7 +174,7 @@ function utilFee(v: CalcInput, warnings: string[]): { rub: number; note: string 
     return { rub: 0, note: 'ставка не заполнена' }
   }
   const hpNote = row!.maxHp == null ? 'свыше 500 л.с.' : `до ${row!.maxHp} л.с.`
-  return { rub: amount, note: `коммерческая ставка: ${groupNote}, ${hpNote}, ${ageNote}` }
+  return { rub: amount, note: `ставки ${ratesYear} г., коммерческая: ${groupNote}, ${hpNote}, ${ageNote}` }
 }
 
 function customsFee(valueRub: number, warnings: string[]): { rub: number; note: string } {
@@ -174,7 +193,7 @@ function evExcise(powerHp: number, warnings: string[]): { rub: number; note: str
   return { rub: powerHp * b.rate, note: `${powerHp} л.с. × ${b.rate} ₽/л.с.` }
 }
 
-export function calcCustoms(v: CalcInput, eurRub: number): CalcResult {
+export function calcCustoms(v: CalcInput, eurRub: number, now = new Date()): CalcResult {
   const warnings: string[] = []
   const priceRub = v.priceEur * eurRub
   const notes = {} as CalcNotes
@@ -196,7 +215,7 @@ export function calcCustoms(v: CalcInput, eurRub: number): CalcResult {
     notes.duty = `${duty.note} × курс ${eurRub.toFixed(2)} ₽/€ (${AGE_NOTE[v.age]})`
   }
 
-  const util = utilFee(v, warnings)
+  const util = utilFee(v, now, warnings)
   const fee = customsFee(priceRub, warnings)
   notes.util = util.note
   notes.customsFee = fee.note

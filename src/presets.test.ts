@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { DELIVERY_PRESETS, sourceFromUrl } from './presets'
+import { DELIVERY_PRESETS, sourceFromUrl, usaCommissionUsd } from './presets'
 
 describe('sourceFromUrl', () => {
   it('США: copart, iaai, bid.cars', () => {
@@ -20,6 +20,17 @@ describe('sourceFromUrl', () => {
   it('неизвестный сайт — null', () => {
     expect(sourceFromUrl('https://auto.ru/cars/123')).toBeNull()
     expect(sourceFromUrl('')).toBeNull()
+  })
+})
+
+describe('usaCommissionUsd', () => {
+  it('до 20 000 USD включительно — 600', () => {
+    expect(usaCommissionUsd(15_000)).toBe(600)
+    expect(usaCommissionUsd(20_000)).toBe(600)
+  })
+
+  it('дороже 20 000 USD — 1200', () => {
+    expect(usaCommissionUsd(20_001)).toBe(1200)
   })
 })
 
